@@ -8,6 +8,7 @@ import { MediaRequest } from '@server/entity/MediaRequest';
 import type { User } from '@server/entity/User';
 import type { RequestQualityResponse } from '@server/interfaces/api/requestInterfaces';
 import { Permission } from '@server/lib/permissions';
+import { getProfileCheck } from '@server/lib/requestRules';
 import { getSettings } from '@server/lib/settings';
 import logger from '@server/logger';
 import requestLock, { requestKey } from '@server/utils/requestLock';
@@ -193,6 +194,18 @@ const loadTarget = async (request: MediaRequest) => {
   };
 };
 
+const profileCheck = (
+  request: MediaRequest,
+  serverId: number,
+  user: User | undefined
+) =>
+  getProfileCheck(
+    user,
+    request.type === MediaType.MOVIE ? 'radarr' : 'sonarr',
+    serverId,
+    request.is4k
+  );
+
 const requestQualityRoutes = Router();
 
 requestQualityRoutes.get<{ requestId: string }, RequestQualityResponse>(
@@ -201,10 +214,13 @@ requestQualityRoutes.get<{ requestId: string }, RequestQualityResponse>(
     try {
       const request = await loadRequest(Number(req.params.requestId), req.user);
       const target = await loadTarget(request);
+      const isAllowed = await profileCheck(request, target.server.id, req.user);
 
       return res.status(200).json({
         currentProfileId: target.currentProfileId,
-        profiles: target.profiles.map(({ id, name }) => ({ id, name })),
+        profiles: target.profiles
+          .filter(({ id }) => id === target.currentProfileId || isAllowed(id))
+          .map(({ id, name }) => ({ id, name })),
       });
     } catch (e) {
       next({ status: e.status ?? 500, message: e.message });
@@ -228,6 +244,16 @@ requestQualityRoutes.put<{ requestId: string }>(
         }
 
         const changed = target.currentProfileId !== profileId;
+
+        if (
+          changed &&
+          !(await profileCheck(request, target.server.id, req.user))(profileId)
+        ) {
+          throw new QualityError(
+            403,
+            'You are not allowed to use this quality profile.'
+          );
+        }
 
         if (changed) {
           try {

@@ -29,6 +29,7 @@ import gravatarUrl from 'gravatar-url';
 import { findIndex, sortBy } from 'lodash';
 import type { EntityManager } from 'typeorm';
 import { In, Not } from 'typeorm';
+import requestRulesRoutes from './requestRules';
 import userSettingsRoutes from './usersettings';
 
 const router = Router();
@@ -449,6 +450,7 @@ router.get<{ jellyfinUserId: string }>(
   }
 );
 
+router.use('/:id/settings', requestRulesRoutes);
 router.use('/:id/settings', userSettingsRoutes);
 
 router.get<{ id: string }, UserRequestsResponse>(

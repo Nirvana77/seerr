@@ -22,6 +22,7 @@ import type {
   RequestResultsResponse,
 } from '@server/interfaces/api/requestInterfaces';
 import { Permission } from '@server/lib/permissions';
+import { getProfileCheck } from '@server/lib/requestRules';
 import { getSettings } from '@server/lib/settings';
 import logger from '@server/logger';
 import { isAuthenticated } from '@server/middleware/auth';
@@ -503,6 +504,22 @@ requestRoutes.put<{ requestId: string }>(
             status: 409,
             message: 'Only pending requests can be modified.',
           });
+        }
+
+        // Fork: keeping the current profile is always fine
+        if (req.body.profileId && req.body.profileId !== request.profileId) {
+          const isAllowed = await getProfileCheck(
+            req.user,
+            request.type === MediaType.MOVIE ? 'radarr' : 'sonarr',
+            req.body.serverId ?? request.serverId,
+            request.is4k
+          );
+          if (!isAllowed(req.body.profileId)) {
+            return next({
+              status: 403,
+              message: 'You are not allowed to use this quality profile.',
+            });
+          }
         }
 
         const previousOwnerId = request.requestedBy.id;

@@ -5425,6 +5425,70 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserSettingsNotifications'
+  /user/{userId}/settings/request-rules:
+    get:
+      summary: Get the request rules of a user
+      description: Returns the quality profiles the user may pick per server, with the servers and their profiles. Requires the `MANAGE_USERS` permission.
+      tags:
+        - users
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: number
+      responses:
+        '200':
+          description: Request rules returned
+          content:
+            application/json:
+              schema:
+                type: object
+    put:
+      summary: Replace the request rules of a user
+      description: Servers without a rule allow every profile. Requires the `MANAGE_USERS` permission.
+      tags:
+        - users
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rules:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      service:
+                        type: string
+                        enum: [radarr, sonarr]
+                      serverId:
+                        type: integer
+                      profileIds:
+                        type: array
+                        items:
+                          type: integer
+                    required:
+                      - service
+                      - serverId
+                      - profileIds
+              required:
+                - rules
+      responses:
+        '200':
+          description: Request rules saved
+          content:
+            application/json:
+              schema:
+                type: object
   /user/{userId}/settings/permissions:
     get:
       summary: Get permission settings for a user

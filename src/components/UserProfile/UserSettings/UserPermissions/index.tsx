@@ -3,12 +3,14 @@ import Button from '@app/components/Common/Button';
 import LoadingSpinner from '@app/components/Common/LoadingSpinner';
 import PageTitle from '@app/components/Common/PageTitle';
 import PermissionEdit from '@app/components/PermissionEdit';
+import QualityRules from '@app/components/UserProfile/UserSettings/UserPermissions/QualityRules';
 import useToasts from '@app/hooks/useToasts';
-import { useUser } from '@app/hooks/useUser';
+import { Permission, useUser } from '@app/hooks/useUser';
 import globalMessages from '@app/i18n/globalMessages';
 import ErrorPage from '@app/pages/_error';
 import defineMessages from '@app/utils/defineMessages';
 import { ArrowDownOnSquareIcon } from '@heroicons/react/24/outline';
+import { hasPermission } from '@server/lib/permissions';
 import axios from 'axios';
 import { Form, Formik } from 'formik';
 import { useRouter } from 'next/router';
@@ -138,6 +140,10 @@ const UserPermissions = () => {
           );
         }}
       </Formik>
+      {/* Fork: request managers are not limited */}
+      {user && !hasPermission(Permission.MANAGE_REQUESTS, user.permissions) && (
+        <QualityRules key={user.id} userId={user.id} />
+      )}
     </>
   );
 };

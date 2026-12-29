@@ -10,6 +10,7 @@ import SeasonRequest from '@server/entity/SeasonRequest';
 import { Session } from '@server/entity/Session';
 import { User } from '@server/entity/User';
 import { UserPushSubscription } from '@server/entity/UserPushSubscription';
+import { UserRequestRules } from '@server/entity/UserRequestRules';
 import { UserSettings } from '@server/entity/UserSettings';
 import { Watchlist } from '@server/entity/Watchlist';
 import { IssueCommentSubscriber } from '@server/subscriber/IssueCommentSubscriber';
@@ -37,6 +38,7 @@ const entities = [
   Session,
   User,
   UserPushSubscription,
+  UserRequestRules,
   UserSettings,
   Watchlist,
 ];

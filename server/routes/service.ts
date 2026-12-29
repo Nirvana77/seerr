@@ -5,6 +5,7 @@ import type {
   ServiceCommonServer,
   ServiceCommonServerWithDetails,
 } from '@server/interfaces/api/serviceInterfaces';
+import { getProfileCheck } from '@server/lib/requestRules';
 import { getSettings } from '@server/lib/settings';
 import logger from '@server/logger';
 import { Router } from 'express';
@@ -51,6 +52,12 @@ serviceRoutes.get<{ radarrId: string }>(
     });
 
     const profiles = await radarr.getProfiles();
+    const isAllowed = await getProfileCheck(
+      req.user,
+      'radarr',
+      radarrSettings.id,
+      radarrSettings.is4k
+    );
     const rootFolders = await radarr.getRootFolders();
     const tags = await radarr.getTags();
 
@@ -67,6 +74,7 @@ serviceRoutes.get<{ radarrId: string }>(
       profiles: profiles.map((profile) => ({
         id: profile.id,
         name: profile.name,
+        allowed: isAllowed(profile.id),
       })),
       rootFolders: rootFolders.map((folder) => ({
         id: folder.id,
@@ -127,6 +135,12 @@ serviceRoutes.get<{ sonarrId: string }>(
       const sonarrMajorVersion = Number(systemStatus.version.split('.')[0]);
 
       const profiles = await sonarr.getProfiles();
+      const isAllowed = await getProfileCheck(
+        req.user,
+        'sonarr',
+        sonarrSettings.id,
+        sonarrSettings.is4k
+      );
       const rootFolders = await sonarr.getRootFolders();
       const languageProfiles =
         sonarrMajorVersion <= 3 ? await sonarr.getLanguageProfiles() : null;
@@ -151,6 +165,7 @@ serviceRoutes.get<{ sonarrId: string }>(
         profiles: profiles.map((profile) => ({
           id: profile.id,
           name: profile.name,
+          allowed: isAllowed(profile.id),
         })),
         rootFolders: rootFolders.map((folder) => ({
           id: folder.id,

@@ -27,7 +27,16 @@ Users with it get a **Change Quality** button on their own requests in the reque
 
 Code: `server/routes/requestQuality.ts` (`GET`/`PUT /api/v1/request/{id}/quality`), `src/components/RequestList/ChangeQualityModal`.
 
-The permission is bit 536870912 (`EDIT_OWN_QUALITY`), the last free one in upstream's 32-bit permission number. If upstream ever uses that bit, clear it from all users before updating, or they silently get upstream's new permission. Further fork permissions need their own storage.
+The permission is bit 536870912 (`EDIT_OWN_QUALITY`), the last free one in upstream's 32-bit permission number. If upstream ever uses that bit, clear it from all users before updating, or they silently get upstream's new permission. Further fork permissions need their own storage (see the next section).
+
+### Allowed quality profiles per user
+
+On a user's permissions page (Users > user > Settings > Permissions), "Allowed Quality Profiles" limits which profiles that user can pick, per Radarr/Sonarr server. Without a limit every profile is allowed.
+- Applies to new requests, edits of pending requests and Change Quality, and is checked on the server, not only hidden in the dialogs.
+- Always allowed: the server's default profile (Sonarr: also the anime default) and whatever an override rule picks.
+- Request managers and admins are not limited. Nobody can change their own limits.
+
+Code: `server/lib/requestRules.ts` (the check), `server/routes/user/requestRules.ts` (`GET`/`PUT /api/v1/user/{id}/settings/request-rules`), `UserPermissions/QualityRules`. Stored in our own table `user_request_rules` (migration `ForkAddUserRequestRules`), not as a column on an upstream table: upstream's SQLite migrations rebuild their tables from a fixed column list and would drop it. The official Seerr ignores the table.
 
 ## Tests
 

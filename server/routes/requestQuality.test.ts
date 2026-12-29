@@ -14,6 +14,7 @@ import Media from '@server/entity/Media';
 import { MediaRequest } from '@server/entity/MediaRequest';
 import SeasonRequest from '@server/entity/SeasonRequest';
 import { User } from '@server/entity/User';
+import { UserRequestRules } from '@server/entity/UserRequestRules';
 import { Permission } from '@server/lib/permissions';
 import type { RadarrSettings, SonarrSettings } from '@server/lib/settings';
 import { getSettings } from '@server/lib/settings';
@@ -353,5 +354,39 @@ describe('/request/:requestId/quality', () => {
     assert.strictEqual(res.status, 502);
     assert.notStrictEqual((await stored(own.id)).profileId, 2);
     assert.deepStrictEqual(calls, []);
+  });
+
+  it('only offers and accepts the allowed profiles', async () => {
+    const own = await seed(MediaRequestStatus.APPROVED);
+    const agent = await demo(Permission.EDIT_OWN_QUALITY);
+    const url = `/request/${own.id}/quality`;
+    const { id: userId } = await user('demo@seerr.dev');
+    const allow = (profileIds: number[], serverId = 0) =>
+      getRepository(UserRequestRules).save(
+        new UserRequestRules({
+          userId,
+          profiles: [{ service: 'radarr', serverId, profileIds }],
+        })
+      );
+
+    await allow([]);
+    assert.deepStrictEqual((await agent.get(url)).body.profiles, [
+      { id: 1, name: 'HD' },
+    ]);
+    assert.strictEqual(
+      (await agent.put(url).send({ profileId: 2 })).status,
+      403
+    );
+    assert.deepStrictEqual(calls, []);
+
+    // a rule for another server doesn't count
+    await allow([], 5);
+    assert.strictEqual((await agent.get(url)).body.profiles.length, 2);
+
+    await allow([2]);
+    assert.strictEqual(
+      (await agent.put(url).send({ profileId: 2 })).status,
+      200
+    );
   });
 });

@@ -490,6 +490,11 @@ const AdvancedRequester = ({
                           sensitivity: 'base',
                         })
                       )
+                      .filter(
+                        (profile) =>
+                          profile.allowed !== false ||
+                          profile.id === selectedProfile
+                      )
                       .map((profile) => (
                         <option
                           key={`profile-list${profile.id}`}

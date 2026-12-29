@@ -9,6 +9,7 @@ import type { MediaRequestBody } from '@server/interfaces/api/requestInterfaces'
 import notificationManager, { Notification } from '@server/lib/notifications';
 import overrideRules from '@server/lib/overrideRules';
 import { Permission } from '@server/lib/permissions';
+import { getProfileCheck } from '@server/lib/requestRules';
 import { getSettings } from '@server/lib/settings';
 import logger from '@server/logger';
 import { DbAwareColumn, resolveDbType } from '@server/utils/DbColumnHelper';
@@ -301,6 +302,21 @@ export class MediaRequest {
       requestUser,
       tags,
     });
+    // Fork: the modal also sends what an override rule picked, which is fine
+    if (profileId && profileId !== ruleResult.profileId) {
+      const isAllowed = await getProfileCheck(
+        user,
+        requestBody.mediaType === MediaType.MOVIE ? 'radarr' : 'sonarr',
+        requestedServiceId,
+        !!requestBody.is4k
+      );
+      if (!isAllowed(profileId)) {
+        throw new RequestPermissionError(
+          'You are not allowed to use this quality profile.'
+        );
+      }
+    }
+
     // Advanced users pick these in the modal, so we don't want to override them if they are set
     const overrideRulesResult = isAdvanced
       ? {

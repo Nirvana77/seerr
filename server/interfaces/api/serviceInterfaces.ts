@@ -18,7 +18,8 @@ export interface ServiceCommonServer {
 
 export interface ServiceCommonServerWithDetails {
   server: ServiceCommonServer;
-  profiles: QualityProfile[];
+  /** allowed (fork): whether the current user may pick it */
+  profiles: (QualityProfile & { allowed?: boolean })[];
   rootFolders: Partial<RootFolder>[];
   languageProfiles?: LanguageProfile[];
   tags: Tag[];
