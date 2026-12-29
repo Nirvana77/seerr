@@ -6766,6 +6766,72 @@ paths:
       responses:
         '204':
           description: Succesfully removed request
+  /request/{requestId}/quality:
+    get:
+      summary: Get the quality profiles a request can use
+      description: Returns the current quality profile and the available ones. Requires `MANAGE_REQUESTS`, or `EDIT_OWN_QUALITY` for own requests.
+      tags:
+        - request
+      parameters:
+        - in: path
+          name: requestId
+          description: Request ID
+          required: true
+          schema:
+            type: string
+            example: '1'
+      responses:
+        '200':
+          description: Current and available quality profiles
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  currentProfileId:
+                    type: number
+                  profiles:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: number
+                        name:
+                          type: string
+    put:
+      summary: Change the quality profile of a request
+      description: Changes the profile, also in Radarr or Sonarr when the request was already approved, and searches again. Requires `MANAGE_REQUESTS`, or `EDIT_OWN_QUALITY` for own requests.
+      tags:
+        - request
+      parameters:
+        - in: path
+          name: requestId
+          description: Request ID
+          required: true
+          schema:
+            type: string
+            example: '1'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                profileId:
+                  type: number
+              required:
+                - profileId
+      responses:
+        '200':
+          description: Succesfully updated request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaRequest'
+        '409':
+          description: Request is declined, or its title is not in Radarr or Sonarr
   /request/{requestId}/retry:
     post:
       summary: Retry failed request

@@ -28,3 +28,8 @@ export type MediaRequestBody = {
   tags?: number[];
   ignoreQuota?: boolean;
 };
+
+export interface RequestQualityResponse {
+  currentProfileId: number;
+  profiles: { id: number; name: string }[];
+}

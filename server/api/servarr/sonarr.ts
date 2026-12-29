@@ -373,6 +373,36 @@ class SonarrAPI extends ServarrBase<{
     }
   }
 
+  public async setQualityProfile(
+    seriesId: number,
+    qualityProfileId: number
+  ): Promise<void> {
+    await this.axios.put('/series/editor', {
+      seriesIds: [seriesId],
+      qualityProfileId,
+    });
+  }
+
+  /** Unlike searchSeries this also looks for upgrades of existing episodes */
+  public async searchSeason(
+    seriesId: number,
+    seasonNumber: number
+  ): Promise<void> {
+    try {
+      await this.runCommand('SeasonSearch', { seriesId, seasonNumber });
+    } catch (e) {
+      logger.error(
+        'Something went wrong while executing Sonarr season search.',
+        {
+          label: 'Sonarr API',
+          errorMessage: e.message,
+          seriesId,
+          seasonNumber,
+        }
+      );
+    }
+  }
+
   public async getEpisodes(seriesId: number): Promise<EpisodeResult[]> {
     try {
       const response = await this.axios.get<EpisodeResult[]>('/episode', {

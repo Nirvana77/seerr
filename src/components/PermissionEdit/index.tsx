@@ -53,6 +53,9 @@ export const messages = defineMessages('components.PermissionEdit', {
   advancedrequest: 'Advanced Requests',
   advancedrequestDescription:
     'Grant permission to modify advanced media request options.',
+  editownquality: 'Change Quality of Own Requests',
+  editownqualityDescription:
+    'Grant permission to switch own requests to another quality profile, also after they are approved.',
   autorequest: 'Auto-Request',
   autorequestDescription:
     'Grant permission to automatically submit requests for non-4K media via Plex Watchlist.',
@@ -127,6 +130,12 @@ export const PermissionEdit = ({
           name: intl.formatMessage(messages.advancedrequest),
           description: intl.formatMessage(messages.advancedrequestDescription),
           permission: Permission.REQUEST_ADVANCED,
+        },
+        {
+          id: 'editownquality',
+          name: intl.formatMessage(messages.editownquality),
+          description: intl.formatMessage(messages.editownqualityDescription),
+          permission: Permission.EDIT_OWN_QUALITY,
         },
         {
           id: 'viewrequests',

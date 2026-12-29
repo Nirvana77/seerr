@@ -28,6 +28,7 @@ export enum Permission {
   RECENT_VIEW = 67108864,
   WATCHLIST_VIEW = 134217728,
   MANAGE_BLOCKLIST = 268435456,
+  EDIT_OWN_QUALITY = 536870912, // fork: the last free bit, see FORK.md
   VIEW_BLOCKLIST = 1073741824,
 }
 

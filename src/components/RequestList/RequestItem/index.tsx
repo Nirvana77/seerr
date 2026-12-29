@@ -3,6 +3,7 @@ import Badge from '@app/components/Common/Badge';
 import Button from '@app/components/Common/Button';
 import CachedImage from '@app/components/Common/CachedImage';
 import ConfirmButton from '@app/components/Common/ConfirmButton';
+import ChangeQualityModal from '@app/components/RequestList/ChangeQualityModal';
 import RequestModal from '@app/components/RequestModal';
 import StatusBadge from '@app/components/StatusBadge';
 import useDeepLinks from '@app/hooks/useDeepLinks';
@@ -15,6 +16,7 @@ import {
   refreshIntervalHelper,
 } from '@app/utils/refreshIntervalHelper';
 import {
+  AdjustmentsHorizontalIcon,
   ArrowPathIcon,
   CheckIcon,
   PencilIcon,
@@ -44,6 +46,7 @@ const messages = defineMessages('components.RequestList.RequestItem', {
   modifieduserdate: '{date} by {user}',
   mediaerror: '{mediaType} Not Found',
   editrequest: 'Edit Request',
+  changequality: 'Change Quality',
   deleterequest: 'Delete Request',
   cancelRequest: 'Cancel Request',
   tmdbid: 'TMDB ID',
@@ -304,6 +307,7 @@ const RequestItem = ({ request, revalidateList }: RequestItemProps) => {
   const intl = useIntl();
   const { user, hasPermission } = useUser();
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showQualityModal, setShowQualityModal] = useState(false);
   const url =
     request.type === 'movie'
       ? `/api/v1/movie/${request.media.tmdbId}`
@@ -414,6 +418,21 @@ const RequestItem = ({ request, revalidateList }: RequestItemProps) => {
     );
   }
 
+  // While a request is pending, managers and advanced requesters pick the quality
+  // in the normal edit dialog instead
+  const canChangeQuality =
+    requestData.status === MediaRequestStatus.PENDING
+      ? requestData.requestedBy.id === user?.id &&
+        hasPermission(Permission.EDIT_OWN_QUALITY) &&
+        !hasPermission(
+          [Permission.MANAGE_REQUESTS, Permission.REQUEST_ADVANCED],
+          { type: 'or' }
+        )
+      : requestData.status !== MediaRequestStatus.DECLINED &&
+        (hasPermission(Permission.MANAGE_REQUESTS) ||
+          (requestData.requestedBy.id === user?.id &&
+            hasPermission(Permission.EDIT_OWN_QUALITY)));
+
   const requestDownloadStatus = getRequestDownloadStatus(
     requestData.media[requestData.is4k ? 'downloadStatus4k' : 'downloadStatus'],
     requestData.type === 'tv'
@@ -433,6 +452,18 @@ const RequestItem = ({ request, revalidateList }: RequestItemProps) => {
         onComplete={() => {
           revalidateList();
           setShowEditModal(false);
+        }}
+      />
+      <ChangeQualityModal
+        show={showQualityModal}
+        requestId={request.id}
+        type={request.type}
+        title={isMovie(title) ? title.title : title.name}
+        onCancel={() => setShowQualityModal(false)}
+        onComplete={() => {
+          revalidate();
+          revalidateList();
+          setShowQualityModal(false);
         }}
       />
       <div className="relative flex w-full flex-col justify-between overflow-hidden rounded-xl bg-gray-800 py-2 text-gray-400 shadow-md ring-1 ring-gray-700 xl:h-28 xl:flex-row">
@@ -771,6 +802,17 @@ const RequestItem = ({ request, revalidateList }: RequestItemProps) => {
                 </Button>
               </span>
             )}
+          {canChangeQuality && (
+            <Button
+              className="w-full"
+              buttonType="primary"
+              onClick={() => setShowQualityModal(true)}
+              disabled={updatingType !== null}
+            >
+              <AdjustmentsHorizontalIcon />
+              <span>{intl.formatMessage(messages.changequality)}</span>
+            </Button>
+          )}
           {requestData.status === MediaRequestStatus.PENDING &&
             !hasPermission(Permission.MANAGE_REQUESTS) &&
             requestData.requestedBy.id === user?.id && (

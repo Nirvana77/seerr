@@ -291,6 +291,17 @@ class RadarrAPI extends ServarrBase<{ movieId: number }> {
       );
     }
   }
+
+  public async setQualityProfile(
+    movieId: number,
+    qualityProfileId: number
+  ): Promise<void> {
+    await this.axios.put('/movie/editor', {
+      movieIds: [movieId],
+      qualityProfileId,
+    });
+  }
+
   public removeMovie = async (tmdbId: number): Promise<void> => {
     const { id, title } = await this.getMovieByTmdbId(tmdbId);
 

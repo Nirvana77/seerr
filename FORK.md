@@ -17,4 +17,18 @@ Nothing is rebuilt automatically. Run `k8s/Arr/build-seerr.sh` to deploy `develo
 
 ## Changes
 
-None yet: `develop` is the upstream release plus this file.
+### Permission "Change Quality of Own Requests"
+
+Users with it get a **Change Quality** button on their own requests in the request list. Upstream only lets requests be edited while they are pending, so auto-approved users could never change anything.
+- **Pending or failed request:** only the stored profile changes; it is used when the request is sent.
+- **Approved or completed request:** the profile is also changed in Radarr or Sonarr, and a new search starts (for series, only the seasons of that request). Whether existing files get replaced is up to the profile: "Upgrades Allowed" must be on in Radarr/Sonarr.
+- **Shared titles:** a profile belongs to the whole movie or series. If someone else requested the same title too (and wasn't declined), only a request manager can change it.
+- Request managers and admins can do this for every request.
+
+Code: `server/routes/requestQuality.ts` (`GET`/`PUT /api/v1/request/{id}/quality`), `src/components/RequestList/ChangeQualityModal`.
+
+The permission is bit 536870912 (`EDIT_OWN_QUALITY`), the last free one in upstream's 32-bit permission number. If upstream ever uses that bit, clear it from all users before updating, or they silently get upstream's new permission. Further fork permissions need their own storage.
+
+## Tests
+
+`npx pnpm@10.24.0 install`, then `node server/test/index.mts [file]`, `pnpm typecheck`, `pnpm lint`.
