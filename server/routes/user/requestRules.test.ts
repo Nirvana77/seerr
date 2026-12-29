@@ -16,6 +16,7 @@ import { checkUser, isAuthenticated } from '@server/middleware/auth';
 import authRoutes from '@server/routes/auth';
 import requestRoutes from '@server/routes/request';
 import serviceRoutes from '@server/routes/service';
+import settingsRoutes from '@server/routes/settings';
 import { MediaRequestSubscriber } from '@server/subscriber/MediaRequestSubscriber';
 import { setupTestDb } from '@server/test/db';
 import type { Express } from 'express';
@@ -75,6 +76,7 @@ before(() => {
   app.use('/user', isAuthenticated(), userRoutes);
   app.use('/request', isAuthenticated(), requestRoutes);
   app.use('/service', isAuthenticated(), serviceRoutes);
+  app.use('/settings', isAuthenticated(Permission.ADMIN), settingsRoutes);
   app.use(
     (
       err: { status?: number; message?: string },
@@ -109,6 +111,8 @@ beforeEach(async () => {
   };
   const settings = getSettings();
   settings.main.localLogin = true;
+  settings.main.defaultRequestRules = undefined;
+  mock.method(settings, 'save', async () => undefined);
   settings.radarr = [server as unknown as RadarrSettings];
   settings.sonarr = [
     { ...server, activeAnimeProfileId: 2 } as unknown as SonarrSettings,
@@ -281,5 +285,61 @@ describe('allowed quality profiles', () => {
 
     assert.deepStrictEqual(await allowed('radarr'), [1, 3]);
     assert.deepStrictEqual(await allowed('sonarr'), [1, 2, 3]);
+  });
+
+  it('come from the default unless the user has an own rule', async () => {
+    const rule = (profileIds: number[] | null) => ({
+      service: 'radarr' as const,
+      serverId: 0,
+      profileIds,
+    });
+    const admin = await login('admin@seerr.dev');
+    const res = await admin
+      .put('/settings/request-rules')
+      .send({ rules: [rule([3, 3])] });
+    assert.deepStrictEqual(res.body.rules, [rule([3])]);
+    assert.deepStrictEqual(
+      (await admin.get('/settings/request-rules')).body.rules,
+      [rule([3])]
+    );
+    assert.deepStrictEqual((await admin.get(url)).body.defaults, [rule([3])]);
+
+    const agent = await demo(...advanced);
+    const allowed = async (service = 'radarr') =>
+      (await agent.get(`/service/${service}/0`)).body.profiles
+        .filter((p: { allowed: boolean }) => p.allowed)
+        .map((p: { id: number }) => p.id);
+
+    // default applies to existing users, only on the server it is for
+    assert.deepStrictEqual(await allowed(), [1, 3]);
+    assert.deepStrictEqual(await allowed('sonarr'), [1, 2, 3, 4]);
+    assert.strictEqual(
+      (await agent.post('/request').send(movie(4))).status,
+      403
+    );
+
+    // a rule for another server keeps the default here
+    await limit({ service: 'sonarr', serverId: 0, profileIds: [] });
+    assert.deepStrictEqual(await allowed(), [1, 3]);
+    // the own rule replaces the default instead of adding to it
+    await limit(rule([4]));
+    assert.deepStrictEqual(await allowed(), [1, 4]);
+    // and can lift it
+    await limit(rule(null));
+    assert.deepStrictEqual(await allowed(), [1, 2, 3, 4]);
+    assert.strictEqual(
+      (await agent.post('/request').send(movie(4))).status,
+      201
+    );
+  });
+
+  it('only lets admins change the default', async () => {
+    const agent = await demo(Permission.MANAGE_USERS);
+    const target = '/settings/request-rules';
+    assert.strictEqual((await agent.get(target)).status, 403);
+    assert.strictEqual(
+      (await agent.put(target).send({ rules: [] })).status,
+      403
+    );
   });
 });

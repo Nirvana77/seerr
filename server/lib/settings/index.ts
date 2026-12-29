@@ -1,4 +1,5 @@
 import { MediaServerType } from '@server/constants/server';
+import type { ProfileRule } from '@server/interfaces/api/requestRulesInterfaces';
 import { Permission } from '@server/lib/permissions';
 import { runMigrations } from '@server/lib/settings/migrator';
 import type { AvailableLocale } from '@server/types/languages';
@@ -158,6 +159,7 @@ export interface MainSettings {
   locale: string;
   youtubeUrl: string;
   versionCheck: boolean;
+  defaultRequestRules?: ProfileRule[]; // fork
 }
 
 export interface ProxySettings {

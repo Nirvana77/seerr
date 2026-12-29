@@ -29,14 +29,17 @@ Code: `server/routes/requestQuality.ts` (`GET`/`PUT /api/v1/request/{id}/quality
 
 The permission is bit 536870912 (`EDIT_OWN_QUALITY`), the last free one in upstream's 32-bit permission number. If upstream ever uses that bit, clear it from all users before updating, or they silently get upstream's new permission. Further fork permissions need their own storage (see the next section).
 
-### Allowed quality profiles per user
+### Allowed quality profiles
 
-On a user's permissions page (Users > user > Settings > Permissions), "Allowed Quality Profiles" limits which profiles that user can pick, per Radarr/Sonarr server. Without a limit every profile is allowed.
+Limits which quality profiles users can pick, per Radarr/Sonarr server.
+- **Default for everyone:** Settings > Users, below the default permissions. Applies right away to existing users too.
+- **Per user:** Users > user > Settings > Permissions. Per server: use the default, all profiles, or only selected ones. The user's choice replaces the default, it doesn't add to it.
+- Without a default or own limit, every profile is allowed.
 - Applies to new requests, edits of pending requests and Change Quality, and is checked on the server, not only hidden in the dialogs.
 - Always allowed: the server's default profile (Sonarr: also the anime default) and whatever an override rule picks.
 - Request managers and admins are not limited. Nobody can change their own limits.
 
-Code: `server/lib/requestRules.ts` (the check), `server/routes/user/requestRules.ts` (`GET`/`PUT /api/v1/user/{id}/settings/request-rules`), `UserPermissions/QualityRules`. Stored in our own table `user_request_rules` (migration `ForkAddUserRequestRules`), not as a column on an upstream table: upstream's SQLite migrations rebuild their tables from a fixed column list and would drop it. The official Seerr ignores the table.
+Code: `server/lib/requestRules.ts` (the check), `server/routes/user/requestRules.ts` (`GET`/`PUT /api/v1/user/{id}/settings/request-rules`), `src/components/QualityRules`. The default is `main.defaultRequestRules` in `settings.json` (`/api/v1/settings/request-rules`). The user's rules are in our own table `user_request_rules` (migration `ForkAddUserRequestRules`), not as a column on an upstream table: upstream's SQLite migrations rebuild their tables from a fixed column list and would drop it. The official Seerr ignores the table.
 
 ## Tests
 

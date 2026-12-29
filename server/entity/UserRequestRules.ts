@@ -16,7 +16,7 @@ export class UserRequestRules {
   @JoinColumn({ name: 'userId' })
   public user: User;
 
-  /** Servers without an entry allow every profile */
+  /** Servers without an entry use the default for all users (settings.main) */
   @Column({ type: 'simple-json' })
   public profiles: ProfileRule[];
 

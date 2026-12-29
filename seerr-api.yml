@@ -2232,6 +2232,59 @@ paths:
                   appDataPermissions:
                     type: boolean
                     example: true
+  /settings/request-rules:
+    get:
+      summary: Get the default request rules
+      description: Returns the rules for users without rules of their own, with the servers and their profiles.
+      tags:
+        - settings
+      responses:
+        '200':
+          description: Request rules returned
+          content:
+            application/json:
+              schema:
+                type: object
+    put:
+      summary: Replace the default request rules
+      description: Servers without a rule allow every profile.
+      tags:
+        - settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rules:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      service:
+                        type: string
+                        enum: [radarr, sonarr]
+                      serverId:
+                        type: integer
+                      profileIds:
+                        type: array
+                        nullable: true
+                        items:
+                          type: integer
+                    required:
+                      - service
+                      - serverId
+                      - profileIds
+              required:
+                - rules
+      responses:
+        '200':
+          description: Request rules saved
+          content:
+            application/json:
+              schema:
+                type: object
   /settings/main:
     get:
       summary: Get main settings
@@ -5446,7 +5499,7 @@ paths:
                 type: object
     put:
       summary: Replace the request rules of a user
-      description: Servers without a rule allow every profile. Requires the `MANAGE_USERS` permission.
+      description: Servers without a rule use the default from `/settings/request-rules`. `profileIds` null allows every profile. Requires the `MANAGE_USERS` permission.
       tags:
         - users
       parameters:
@@ -5474,6 +5527,7 @@ paths:
                         type: integer
                       profileIds:
                         type: array
+                        nullable: true
                         items:
                           type: integer
                     required:

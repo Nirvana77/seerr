@@ -44,6 +44,7 @@ import { z } from 'zod';
 import metadataRoutes from './metadata';
 import notificationRoutes from './notifications';
 import radarrRoutes from './radarr';
+import defaultRequestRulesRoutes from './requestRules';
 import sonarrRoutes from './sonarr';
 
 const settingsRoutes = Router();
@@ -53,6 +54,7 @@ settingsRoutes.use('/radarr', radarrRoutes);
 settingsRoutes.use('/sonarr', sonarrRoutes);
 settingsRoutes.use('/discover', discoverSettingRoutes);
 settingsRoutes.use('/metadatas', metadataRoutes);
+settingsRoutes.use('/request-rules', defaultRequestRulesRoutes);
 
 const libraryUpdateSchema = z.object({
   enabled: z.boolean(),

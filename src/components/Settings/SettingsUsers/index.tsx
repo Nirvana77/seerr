@@ -4,6 +4,7 @@ import LabeledCheckbox from '@app/components/Common/LabeledCheckbox';
 import LoadingSpinner from '@app/components/Common/LoadingSpinner';
 import PageTitle from '@app/components/Common/PageTitle';
 import PermissionEdit from '@app/components/PermissionEdit';
+import QualityRules from '@app/components/QualityRules';
 import QuotaSelector from '@app/components/QuotaSelector';
 import useSettings from '@app/hooks/useSettings';
 import useToasts from '@app/hooks/useToasts';
@@ -323,6 +324,7 @@ const SettingsUsers = () => {
           }}
         </Formik>
       </div>
+      <QualityRules />
     </>
   );
 };
